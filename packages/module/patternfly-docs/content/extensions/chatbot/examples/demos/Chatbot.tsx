@@ -242,25 +242,6 @@ export const ChatbotDemo: FunctionComponent = () => {
     return () => el.removeEventListener('beforeinput', handleBeforeInput);
   }, []);
 
-  // Keep ARIA attributes in sync for the combobox-like tag menu pattern
-  useEffect(() => {
-    const el = messageBarRef.current;
-    if (!el) {
-      return;
-    }
-    if (isTagMenuOpen && filteredResources.length > 0) {
-      el.setAttribute('role', 'combobox');
-      el.setAttribute('aria-expanded', 'true');
-      el.setAttribute('aria-controls', 'tag-listbox');
-      el.setAttribute('aria-activedescendant', `tag-option-${activeTagIndex}`);
-    } else {
-      el.setAttribute('role', 'textbox');
-      el.removeAttribute('aria-expanded');
-      el.removeAttribute('aria-controls');
-      el.removeAttribute('aria-activedescendant');
-    }
-  }, [isTagMenuOpen, activeTagIndex, filteredResources]);
-
   // Auto-scrolls to the latest message
   useEffect(() => {
     // don't scroll the first load - in this demo, we know we start with two messages
@@ -702,7 +683,7 @@ export const ChatbotDemo: FunctionComponent = () => {
                                 id={`tag-option-${index}`}
                                 itemId={resource.name}
                                 isSelected={index === activeTagIndex}
-                                isFocused={index === activeTagIndex}
+                                className={index === activeTagIndex ? 'pf-m-focus' : undefined}
                                 onClick={() => insertTag(resource.name)}
                               >
                                 {resource.name}{' '}
@@ -724,6 +705,14 @@ export const ChatbotDemo: FunctionComponent = () => {
                     allowInlineElements
                     onChange={handleMessageBarChange}
                     onKeyDown={handleTagKeyDown}
+                    aria-haspopup="listbox"
+                    aria-expanded={isTagMenuOpen && filteredResources.length > 0}
+                    aria-controls={isTagMenuOpen ? 'tag-listbox' : undefined}
+                    aria-activedescendant={
+                      isTagMenuOpen && filteredResources.length > 0
+                        ? `tag-option-${activeTagIndex}`
+                        : undefined
+                    }
                   />
                   <div ref={tagAnnouncementRef} role="status" aria-live="polite" className="pf-v6-screen-reader" />
                 </div>
