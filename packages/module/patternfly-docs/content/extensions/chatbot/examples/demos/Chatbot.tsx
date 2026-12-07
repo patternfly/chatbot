@@ -706,9 +706,7 @@ export const ChatbotDemo: FunctionComponent = () => {
                     onChange={handleMessageBarChange}
                     onKeyDown={handleTagKeyDown}
                     aria-activedescendant={
-                      isTagMenuOpen && filteredResources.length > 0
-                        ? `tag-option-${activeTagIndex}`
-                        : undefined
+                      isTagMenuOpen && filteredResources.length > 0 ? `tag-option-${activeTagIndex}` : undefined
                     }
                   />
                   <div ref={tagAnnouncementRef} role="status" aria-live="polite" className="pf-v6-screen-reader" />
