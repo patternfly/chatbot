@@ -705,9 +705,6 @@ export const ChatbotDemo: FunctionComponent = () => {
                     allowInlineElements
                     onChange={handleMessageBarChange}
                     onKeyDown={handleTagKeyDown}
-                    aria-haspopup="listbox"
-                    aria-expanded={isTagMenuOpen && filteredResources.length > 0}
-                    aria-controls={isTagMenuOpen ? 'tag-listbox' : undefined}
                     aria-activedescendant={
                       isTagMenuOpen && filteredResources.length > 0
                         ? `tag-option-${activeTagIndex}`
