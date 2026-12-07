@@ -194,8 +194,72 @@ export const ChatbotDemo: FunctionComponent = () => {
   const [tagFilter, setTagFilter] = useState('');
   const [activeTagIndex, setActiveTagIndex] = useState(0);
   const savedRangeRef = useRef<Range | null>(null);
+  const tagAnnouncementRef = useRef<HTMLDivElement>(null);
 
   const filteredResources = TAG_RESOURCES.filter((r) => r.name.toLowerCase().includes(tagFilter.toLowerCase()));
+
+  // Prevent partial editing inside tag spans. Without contentEditable="false"
+  // the cursor can enter the tag, which we need for screen reader navigation,
+  // but we block typing/deleting individual characters inside a tag.
+  useEffect(() => {
+    const el = messageBarRef.current;
+    if (!el) {
+      return;
+    }
+
+    const handleBeforeInput = (e: InputEvent) => {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) {
+        return;
+      }
+
+      const range = sel.getRangeAt(0);
+      const node = range.startContainer;
+      const tagSpan =
+        node.nodeType === Node.TEXT_NODE
+          ? node.parentElement?.closest('[data-tag]')
+          : (node as Element).closest?.('[data-tag]');
+
+      if (!tagSpan) {
+        return;
+      }
+
+      e.preventDefault();
+
+      // For deletions, remove the entire tag
+      if (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward') {
+        const nextSibling = tagSpan.nextSibling;
+        tagSpan.remove();
+        // Also remove the trailing space that was inserted after the tag
+        if (nextSibling && nextSibling.nodeType === Node.TEXT_NODE && nextSibling.textContent === ' ') {
+          nextSibling.remove();
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+
+    el.addEventListener('beforeinput', handleBeforeInput);
+    return () => el.removeEventListener('beforeinput', handleBeforeInput);
+  }, []);
+
+  // Keep ARIA attributes in sync for the combobox-like tag menu pattern
+  useEffect(() => {
+    const el = messageBarRef.current;
+    if (!el) {
+      return;
+    }
+    if (isTagMenuOpen && filteredResources.length > 0) {
+      el.setAttribute('role', 'combobox');
+      el.setAttribute('aria-expanded', 'true');
+      el.setAttribute('aria-controls', 'tag-listbox');
+      el.setAttribute('aria-activedescendant', `tag-option-${activeTagIndex}`);
+    } else {
+      el.setAttribute('role', 'textbox');
+      el.removeAttribute('aria-expanded');
+      el.removeAttribute('aria-controls');
+      el.removeAttribute('aria-activedescendant');
+    }
+  }, [isTagMenuOpen, activeTagIndex, filteredResources]);
 
   // Auto-scrolls to the latest message
   useEffect(() => {
@@ -360,10 +424,12 @@ export const ChatbotDemo: FunctionComponent = () => {
     const textNode = container as Text;
     const afterNode = textNode.splitText(hashIdx);
 
-    // Build the tag element
+    // Build the tag element — no contentEditable="false" so screen readers
+    // can navigate through the text character-by-character. Partial editing
+    // is prevented by the beforeinput handler below.
     const span = document.createElement('span');
     span.className = 'pf-chatbot__message-tag';
-    span.contentEditable = 'false';
+    span.dataset.tag = 'true';
     span.textContent = `#${resourceName}`;
 
     const space = document.createTextNode(' ');
@@ -384,6 +450,16 @@ export const ChatbotDemo: FunctionComponent = () => {
     savedRangeRef.current = null;
     setIsTagMenuOpen(false);
     setTagFilter('');
+
+    // Announce the insertion to assistive tech
+    if (tagAnnouncementRef.current) {
+      tagAnnouncementRef.current.textContent = '';
+      requestAnimationFrame(() => {
+        if (tagAnnouncementRef.current) {
+          tagAnnouncementRef.current.textContent = `Tagged ${resourceName}`;
+        }
+      });
+    }
 
     // Let the MessageBar know the content changed
     el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -617,14 +693,16 @@ export const ChatbotDemo: FunctionComponent = () => {
                         zIndex: 1000
                       }}
                     >
-                      <Menu activeItemId={filteredResources[activeTagIndex]?.name}>
+                      <Menu id="tag-listbox" role="listbox" aria-label="Tag suggestions">
                         <MenuContent>
                           <MenuList>
                             {filteredResources.map((resource, index) => (
                               <MenuItem
                                 key={resource.name}
+                                id={`tag-option-${index}`}
                                 itemId={resource.name}
-                                className={index === activeTagIndex ? 'pf-m-focus' : undefined}
+                                isSelected={index === activeTagIndex}
+                                isFocused={index === activeTagIndex}
                                 onClick={() => insertTag(resource.name)}
                               >
                                 {resource.name}{' '}
@@ -647,6 +725,7 @@ export const ChatbotDemo: FunctionComponent = () => {
                     onChange={handleMessageBarChange}
                     onKeyDown={handleTagKeyDown}
                   />
+                  <div ref={tagAnnouncementRef} role="status" aria-live="polite" className="pf-v6-screen-reader" />
                 </div>
                 <ChatbotFootnote {...footnoteProps} />
               </ChatbotFooter>
