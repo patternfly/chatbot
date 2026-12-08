@@ -126,10 +126,6 @@ export interface MessageBarProps {
   allowInlineElements?: boolean;
   /** Additional onKeyDown handler that runs before the internal handler. Call event.preventDefault() to suppress the default send-on-Enter behavior. */
   onKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
-  /** ID of the currently active option in an associated listbox, used with tag/mention menus so screen readers announce the highlighted option. */
-  'aria-activedescendant'?: string;
-  /** Whether the associated popup (e.g., a tag suggestion listbox) is currently expanded. */
-  'aria-expanded'?: boolean;
   /** ID of the element the input controls (e.g., a tag suggestion listbox). */
   'aria-controls'?: string;
 }
@@ -173,8 +169,6 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
   forceMultilineLayout = false,
   allowInlineElements,
   onKeyDown,
-  'aria-activedescendant': ariaActiveDescendant,
-  'aria-expanded': ariaExpanded,
   'aria-controls': ariaControls
 }: MessageBarProps) => {
   const [message, setMessage] = useState<string>('');
@@ -420,11 +414,9 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
           ref={resolvedRef}
           className={css('pf-chatbot__message-textarea', !message && 'pf-m-empty')}
           contentEditable={allowInlineElements ? true : 'plaintext-only'}
-          role="combobox"
+          role="textbox"
           aria-multiline="true"
           aria-label={isListeningMessage ? listeningText : placeholder}
-          aria-activedescendant={ariaActiveDescendant}
-          aria-expanded={ariaExpanded}
           aria-controls={ariaControls}
           data-placeholder={isListeningMessage ? listeningText : placeholder}
           onInput={handleInput}

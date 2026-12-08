@@ -87,12 +87,12 @@ describe('Message bar', () => {
     expect(screen.getByRole('button', { name: 'Attach' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeFalsy();
     expect(screen.queryByRole('button', { name: 'Use microphone' })).toBeFalsy();
-    expect(screen.getByRole('combobox', { name: /Send a message.../i })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: /Send a message.../i })).toBeTruthy();
   });
   it('can send via enter key', async () => {
     const spy = jest.fn();
     render(<MessageBar onSendMessage={spy} />);
-    const input = screen.getByRole('combobox', { name: /Send a message.../i });
+    const input = screen.getByRole('textbox', { name: /Send a message.../i });
     typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -101,7 +101,7 @@ describe('Message bar', () => {
   it('calls onChange callback appropriately', async () => {
     const spy = jest.fn();
     render(<MessageBar onSendMessage={jest.fn} onChange={spy} />);
-    const input = screen.getByRole('combobox', { name: /Send a message.../i });
+    const input = screen.getByRole('textbox', { name: /Send a message.../i });
     typeInContentEditable(input, 'A');
     expect(input).toHaveTextContent('A');
     expect(spy).toHaveBeenCalledTimes(1);
@@ -109,7 +109,7 @@ describe('Message bar', () => {
   });
   it('can use specified placeholder text', async () => {
     render(<MessageBar onSendMessage={jest.fn} placeholder="test placeholder" />);
-    const input = screen.getByRole('combobox', { name: /test placeholder/i });
+    const input = screen.getByRole('textbox', { name: /test placeholder/i });
     typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
   });
@@ -118,14 +118,14 @@ describe('Message bar', () => {
   // --------------------------------------------------------------------------
   it('shows send button when text is input', async () => {
     render(<MessageBar onSendMessage={jest.fn} />);
-    const input = screen.getByRole('combobox', { name: /Send a message.../i });
+    const input = screen.getByRole('textbox', { name: /Send a message.../i });
     typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
   });
   it('can disable send button shown when text is input', async () => {
     render(<MessageBar onSendMessage={jest.fn} isSendButtonDisabled />);
-    const input = screen.getByRole('combobox', { name: /Send a message.../i });
+    const input = screen.getByRole('textbox', { name: /Send a message.../i });
     typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
@@ -134,7 +134,7 @@ describe('Message bar', () => {
   it('can click send button', async () => {
     const spy = jest.fn();
     render(<MessageBar onSendMessage={spy} />);
-    const input = screen.getByRole('combobox', { name: /Send a message.../i });
+    const input = screen.getByRole('textbox', { name: /Send a message.../i });
     typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
     const sendButton = screen.getByRole('button', { name: 'Send' });
@@ -458,7 +458,7 @@ describe('Message bar', () => {
     mockSpeechRecognition();
     render(<MessageBar onSendMessage={jest.fn} hasMicrophoneButton listeningText="I am listening" />);
     await userEvent.click(screen.getByRole('button', { name: 'Use microphone' }));
-    const input = screen.getByRole('combobox', { name: /I am listening/i });
+    const input = screen.getByRole('textbox', { name: /I am listening/i });
     expect(input).toBeTruthy();
   });
   it('can handle buttonProps tooltipProps  appropriately for microphone', () => {
@@ -488,14 +488,14 @@ describe('Message bar', () => {
     expect(screen.getByRole('button', { name: 'Attach' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Use microphone' })).toBeFalsy();
-    expect(screen.getByRole('combobox', { name: /Send a message.../i })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: /Send a message.../i })).toHaveTextContent('test');
+    expect(screen.getByRole('textbox', { name: /Send a message.../i })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: /Send a message.../i })).toHaveTextContent('test');
   });
   it('should focus input when using a custom ref', () => {
     const ref = createRef<HTMLDivElement>();
     render(<MessageBar onSendMessage={jest.fn} innerRef={ref} />);
     ref.current?.focus();
-    expect(document.activeElement).toBe(screen.getByRole('combobox'));
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
   });
   it('should handle isPrimary', () => {
     const { container } = render(<MessageBar isPrimary onSendMessage={jest.fn} />);
@@ -505,7 +505,7 @@ describe('Message bar', () => {
   it('Renders with flex-basis of auto by default', () => {
     render(<MessageBar onSendMessage={jest.fn} />);
 
-    expect(screen.getByRole('combobox').closest('.pf-chatbot__message-bar-input')).toHaveAttribute(
+    expect(screen.getByRole('textbox').closest('.pf-chatbot__message-bar-input')).toHaveAttribute(
       'style',
       'flex-basis: auto;'
     );
@@ -514,7 +514,7 @@ describe('Message bar', () => {
   it('Renders with flex-basis of 100% when forceMultilineLayout is true', () => {
     render(<MessageBar forceMultilineLayout onSendMessage={jest.fn} />);
 
-    expect(screen.getByRole('combobox').closest('.pf-chatbot__message-bar-input')).toHaveAttribute(
+    expect(screen.getByRole('textbox').closest('.pf-chatbot__message-bar-input')).toHaveAttribute(
       'style',
       'flex-basis: 100%;'
     );
@@ -523,7 +523,7 @@ describe('Message bar', () => {
   it('Renders with flex-basis of 100% when additionalActions is truthy', () => {
     render(<MessageBar additionalActions="actions" onSendMessage={jest.fn} />);
 
-    expect(screen.getByRole('combobox').closest('.pf-chatbot__message-bar-input')).toHaveAttribute(
+    expect(screen.getByRole('textbox').closest('.pf-chatbot__message-bar-input')).toHaveAttribute(
       'style',
       'flex-basis: 100%;'
     );

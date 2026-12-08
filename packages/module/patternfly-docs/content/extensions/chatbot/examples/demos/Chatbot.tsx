@@ -192,26 +192,27 @@ export const ChatbotDemo: FunctionComponent = () => {
   const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
   const [tagFilter, setTagFilter] = useState('');
   const [focusedTagIndex, setFocusedTagIndex] = useState<number | null>(null);
-  const [activeTagItemId, setActiveTagItemId] = useState<string | null>(null);
 
   const filteredResources = TAG_RESOURCES.filter((r) => r.name.toLowerCase().includes(tagFilter.toLowerCase()));
 
-  const createTagItemId = (name: string) => `tag-option-${name.replace(/\s+/g, '-')}`;
-
-  const setActiveAndFocusedTag = (index: number) => {
-    setFocusedTagIndex(index);
-    setActiveTagItemId(createTagItemId(filteredResources[index].name));
-  };
-
-  const resetActiveAndFocusedTag = () => {
-    setFocusedTagIndex(null);
-    setActiveTagItemId(null);
+  const getTagMenuAnnouncement = () => {
+    if (!isTagMenuOpen) {
+      return '';
+    }
+    if (focusedTagIndex !== null && filteredResources[focusedTagIndex]) {
+      const r = filteredResources[focusedTagIndex];
+      return `${r.name}, ${r.type}, ${focusedTagIndex + 1} of ${filteredResources.length}. Press Enter to select.`;
+    }
+    if (filteredResources.length > 0) {
+      return `${filteredResources.length} suggestion${filteredResources.length === 1 ? '' : 's'} available. Use arrow keys to navigate.`;
+    }
+    return '';
   };
 
   const closeTagMenu = () => {
     setIsTagMenuOpen(false);
     setTagFilter('');
-    resetActiveAndFocusedTag();
+    setFocusedTagIndex(null);
   };
 
   // Auto-scrolls to the latest message
@@ -327,7 +328,7 @@ export const ChatbotDemo: FunctionComponent = () => {
       if (!afterHash.includes(' ') && !afterHash.includes('\n')) {
         setTagFilter(afterHash);
         setIsTagMenuOpen(true);
-        resetActiveAndFocusedTag();
+        setFocusedTagIndex(null);
         return;
       }
     }
@@ -422,17 +423,17 @@ export const ChatbotDemo: FunctionComponent = () => {
       case 'ArrowDown':
         event.preventDefault();
         if (focusedTagIndex === null || focusedTagIndex === filteredResources.length - 1) {
-          setActiveAndFocusedTag(0);
+          setFocusedTagIndex(0);
         } else {
-          setActiveAndFocusedTag(focusedTagIndex + 1);
+          setFocusedTagIndex(focusedTagIndex + 1);
         }
         break;
       case 'ArrowUp':
         event.preventDefault();
         if (focusedTagIndex === null || focusedTagIndex === 0) {
-          setActiveAndFocusedTag(filteredResources.length - 1);
+          setFocusedTagIndex(filteredResources.length - 1);
         } else {
-          setActiveAndFocusedTag(focusedTagIndex - 1);
+          setFocusedTagIndex(focusedTagIndex - 1);
         }
         break;
       case 'Enter':
@@ -662,8 +663,6 @@ export const ChatbotDemo: FunctionComponent = () => {
                         allowInlineElements
                         onChange={handleMessageBarChange}
                         onKeyDown={handleTagKeyDown}
-                        aria-activedescendant={activeTagItemId || undefined}
-                        aria-expanded={isTagMenuOpen && filteredResources.length > 0}
                         aria-controls="tag-select-listbox"
                         onSendMessage={handleSend}
                         hasMicrophoneButton
@@ -678,7 +677,7 @@ export const ChatbotDemo: FunctionComponent = () => {
                       <SelectOption
                         key={resource.name}
                         value={resource.name}
-                        id={createTagItemId(resource.name)}
+                        id={`tag-option-${index}`}
                         className={focusedTagIndex === index ? 'pf-m-focus' : undefined}
                         isSelected={focusedTagIndex === index}
                       >
@@ -688,6 +687,9 @@ export const ChatbotDemo: FunctionComponent = () => {
                     ))}
                   </SelectList>
                 </Select>
+                <div className="pf-v6-screen-reader" aria-live="polite" aria-atomic="true">
+                  {getTagMenuAnnouncement()}
+                </div>
                 <ChatbotFootnote {...footnoteProps} />
               </ChatbotFooter>
             </>
