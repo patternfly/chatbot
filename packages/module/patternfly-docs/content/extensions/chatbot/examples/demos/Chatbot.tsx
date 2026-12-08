@@ -655,7 +655,7 @@ export const ChatbotDemo: FunctionComponent = () => {
                   onOpenChange={(isOpen) => {
                     !isOpen && closeTagMenu();
                   }}
-                  shouldFocusFirstItemOnOpen={false}
+                  shouldFocusFirstItemOnOpen={true}
                   toggle={(selectToggleRef) => (
                     <div ref={selectToggleRef}>
                       <MessageBar
@@ -663,7 +663,14 @@ export const ChatbotDemo: FunctionComponent = () => {
                         allowInlineElements
                         onChange={handleMessageBarChange}
                         onKeyDown={handleTagKeyDown}
+                        aria-activedescendant={
+                          focusedTagIndex !== null && filteredResources[focusedTagIndex]
+                            ? `tag-option-${focusedTagIndex}`
+                            : undefined
+                        }
+                        aria-expanded={isTagMenuOpen && filteredResources.length > 0}
                         aria-controls="tag-select-listbox"
+                        aria-owns={isTagMenuOpen && filteredResources.length > 0 ? 'tag-select-listbox' : undefined}
                         onSendMessage={handleSend}
                         hasMicrophoneButton
                         isSendButtonDisabled={isSendButtonDisabled}

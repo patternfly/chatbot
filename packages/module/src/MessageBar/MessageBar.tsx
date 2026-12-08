@@ -126,8 +126,14 @@ export interface MessageBarProps {
   allowInlineElements?: boolean;
   /** Additional onKeyDown handler that runs before the internal handler. Call event.preventDefault() to suppress the default send-on-Enter behavior. */
   onKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+  /** ID of the currently active option in an associated listbox. */
+  'aria-activedescendant'?: string;
+  /** Whether the associated popup is currently expanded. */
+  'aria-expanded'?: boolean;
   /** ID of the element the input controls (e.g., a tag suggestion listbox). */
   'aria-controls'?: string;
+  /** ID of the element owned by the input in the accessibility tree (e.g., a listbox rendered in a portal). */
+  'aria-owns'?: string;
 }
 
 const getText = (el: HTMLElement): string => {
@@ -169,7 +175,10 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
   forceMultilineLayout = false,
   allowInlineElements,
   onKeyDown,
-  'aria-controls': ariaControls
+  'aria-activedescendant': ariaActiveDescendant,
+  'aria-expanded': ariaExpanded,
+  'aria-controls': ariaControls,
+  'aria-owns': ariaOwns
 }: MessageBarProps) => {
   const [message, setMessage] = useState<string>('');
   const [isListeningMessage, setIsListeningMessage] = useState<boolean>(false);
@@ -417,7 +426,11 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
           role="textbox"
           aria-multiline="true"
           aria-label={isListeningMessage ? listeningText : placeholder}
+          aria-activedescendant={ariaActiveDescendant}
+          aria-expanded={ariaExpanded}
           aria-controls={ariaControls}
+          aria-owns={ariaOwns}
+          aria-placeholder={isListeningMessage ? listeningText : placeholder}
           data-placeholder={isListeningMessage ? listeningText : placeholder}
           onInput={handleInput}
           onKeyDown={handleKeyDown}
