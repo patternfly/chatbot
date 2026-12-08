@@ -83,51 +83,51 @@
     flex: 1 1 auto;
     padding-block-start: var(--pf-t--global--spacer--sm);
     padding-block-end: var(--pf-t--global--spacer--sm);
+    position: relative;
   }
 }
 
-// Contenteditable div — no PF form-control wrapper to override.
 .pf-chatbot__message-textarea {
-  position: relative;
   background-color: transparent;
-  font-family: var(--pf-t--global--font--family--body);
   font-size: var(--pf-t--global--font--size--md);
+  font-family: var(--pf-t--global--font--family--body);
   line-height: 1.5rem;
-  color: var(--pf-t--global--text--color--regular);
   max-height: 12rem;
-  min-height: 1.5rem;
   overflow-y: auto;
+  outline: none;
   overflow-wrap: break-word;
   word-wrap: break-word;
-  white-space: pre-wrap;
-  outline: none;
+  min-height: 1.5rem;
   width: 100%;
+  display: block;
+  padding: 0;
   padding-inline-start: 1rem;
   padding-inline-end: 1rem;
+  border: none;
+  color: inherit;
+  white-space: pre-wrap;
+  cursor: text;
 
   &:focus-visible {
     outline: none;
   }
 
-  // Inline tag/mention styling for allowInlineElements mode.
-  .pf-chatbot__message-tag {
-    background-color: var(--pf-t--global--background--color--secondary--default, #e0e0e0);
-    color: var(--pf-t--global--color--brand--default, #0066cc);
-    font-weight: 800;
-    border-radius: var(--pf-t--global--border--radius--small, 4px);
-    padding: 1px 6px;
-    margin: 0 1px;
-    display: inline-block;
-    line-height: 1.4;
-  }
-
-  // Placeholder — absolutely positioned so the cursor lands at position 0,
-  // matching native placeholder behavior instead of appearing after the pseudo-content.
   &.pf-m-empty::before {
     content: attr(data-placeholder);
     color: var(--pf-t--global--text--color--placeholder);
     pointer-events: none;
     position: absolute;
+  }
+
+  .pf-chatbot__message-tag {
+    background-color: var(--pf-t--global--background--color--secondary--default, #e0e0e0);
+    color: var(--pf-t--global--color--brand--default, #0066cc);
+    font-weight: var(--pf-t--global--font--weight--body--bold, 800);
+    border-radius: var(--pf-t--global--border--radius--small, 4px);
+    padding: 1px 6px;
+    margin: 0 1px;
+    display: inline;
+    line-height: 1.4;
   }
 }
 

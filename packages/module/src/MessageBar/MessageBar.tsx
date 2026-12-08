@@ -121,17 +121,19 @@ export interface MessageBarProps {
   /** Flag indicating whether a multiline layout for the message input and actions should be forced. This can be used to always render actions below the message input. */
   forceMultilineLayout?: boolean;
   /** Controlled value of the message input */
-  value?: string | number;
+  value?: string;
   /** When true, allows styled inline elements within the input (e.g., for mention or tag systems). Uses contenteditable="true" instead of "plaintext-only". */
   allowInlineElements?: boolean;
   /** Additional onKeyDown handler that runs before the internal handler. Call event.preventDefault() to suppress the default send-on-Enter behavior. */
   onKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   /** ID of the currently active option in an associated listbox, used with tag/mention menus so screen readers announce the highlighted option. */
   'aria-activedescendant'?: string;
+  /** Whether the associated popup (e.g., a tag suggestion listbox) is currently expanded. */
+  'aria-expanded'?: boolean;
+  /** ID of the element the input controls (e.g., a tag suggestion listbox). */
+  'aria-controls'?: string;
 }
 
-/** Extract plain text from a contenteditable element, normalizing the trailing <br> browsers leave in empty divs.
- *  Falls back to textContent for environments that don't implement innerText (jsdom). */
 const getText = (el: HTMLElement): string => {
   const text = el.innerText ?? el.textContent ?? '';
   return text === '\n' ? '' : text;
@@ -171,10 +173,10 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
   forceMultilineLayout = false,
   allowInlineElements,
   onKeyDown,
-  'aria-activedescendant': ariaActiveDescendant
+  'aria-activedescendant': ariaActiveDescendant,
+  'aria-expanded': ariaExpanded,
+  'aria-controls': ariaControls
 }: MessageBarProps) => {
-  // Text Input
-  // --------------------------------------------------------------------------
   const [message, setMessage] = useState<string>('');
   const [isListeningMessage, setIsListeningMessage] = useState<boolean>(false);
   const [isComposing, setIsComposing] = useState(false);
@@ -185,8 +187,6 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
   const resolvedRef = (innerRef as React.RefObject<HTMLDivElement>) ?? inputRef;
   const attachButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Sync controlled value from parent — only touch the DOM when the
-  // value actually diverges from what the user typed.
   useEffect(() => {
     if (value !== undefined) {
       const stringValue = String(value);
@@ -198,8 +198,6 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
-  // Layout: detect multiline state and adjust flex-basis so buttons
-  // wrap below the input when text exceeds two lines.
   const updateLayout = useCallback(() => {
     const field = resolvedRef.current;
     if (!field) {
@@ -241,8 +239,6 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
     return () => window.removeEventListener('resize', updateLayout);
   }, [updateLayout]);
 
-  // Input handler — reads directly from the DOM so React never fights
-  // the browser's own text mutations.
   const handleInput = useCallback(
     (event: React.FormEvent<HTMLDivElement>) => {
       const text = getText(event.currentTarget);
@@ -252,15 +248,16 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
     [onChange]
   );
 
-  // Paste handler — enforce plain text to prevent XSS and messy
-  // markup from external sources. contenteditable="plaintext-only"
-  // handles this natively in modern browsers, but this is a safety net.
-  const handlePaste = useCallback((event: React.ClipboardEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const text = event.clipboardData.getData('text/plain');
-    // execCommand preserves the browser's native undo stack
-    document.execCommand('insertText', false, text);
-  }, []);
+  const handlePaste = useCallback(
+    (event: React.ClipboardEvent<HTMLDivElement>) => {
+      if (!allowInlineElements) {
+        event.preventDefault();
+        const text = event.clipboardData.getData('text/plain');
+        document.execCommand('insertText', false, text);
+      }
+    },
+    [allowInlineElements]
+  );
 
   const handleSend = useCallback(
     (newMessage: string) => {
@@ -290,7 +287,6 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
           handleSend(message);
         }
       }
-      // Shift+Enter naturally inserts a newline in contenteditable — no special handling needed.
     },
     [onKeyDown, isSendButtonDisabled, hasStopButton, handleSend, message, isComposing]
   );
@@ -417,17 +413,19 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
   const messageBarContents = (
     <>
       {isAttachButtonAtStart && !isMultiline && (
-        <div className="pf-chatbot__message-bar-actions test">{renderAttachButton()}</div>
+        <div className="pf-chatbot__message-bar-actions">{renderAttachButton()}</div>
       )}
       <div className={`pf-chatbot__message-bar-input ${isCompact ? 'pf-m-compact' : ''}`}>
         <div
           ref={resolvedRef}
           className={css('pf-chatbot__message-textarea', !message && 'pf-m-empty')}
           contentEditable={allowInlineElements ? true : 'plaintext-only'}
-          role="textbox"
+          role="combobox"
           aria-multiline="true"
           aria-label={isListeningMessage ? listeningText : placeholder}
           aria-activedescendant={ariaActiveDescendant}
+          aria-expanded={ariaExpanded}
+          aria-controls={ariaControls}
           data-placeholder={isListeningMessage ? listeningText : placeholder}
           onInput={handleInput}
           onKeyDown={handleKeyDown}
