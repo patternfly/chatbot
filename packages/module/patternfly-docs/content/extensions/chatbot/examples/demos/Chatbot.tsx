@@ -195,19 +195,19 @@ export const ChatbotDemo: FunctionComponent = () => {
 
   const filteredResources = TAG_RESOURCES.filter((r) => r.name.toLowerCase().includes(tagFilter.toLowerCase()));
 
-  const getTagMenuAnnouncement = () => {
-    if (!isTagMenuOpen) {
-      return '';
-    }
-    if (focusedTagIndex !== null && filteredResources[focusedTagIndex]) {
-      const r = filteredResources[focusedTagIndex];
-      return `${r.name}, ${r.type}, ${focusedTagIndex + 1} of ${filteredResources.length}. Press Enter to select.`;
-    }
-    if (filteredResources.length > 0) {
-      return `${filteredResources.length} suggestion${filteredResources.length === 1 ? '' : 's'} available. Use arrow keys to navigate.`;
-    }
-    return '';
-  };
+  // const getTagMenuAnnouncement = () => {
+  //   if (!isTagMenuOpen) {
+  //     return '';
+  //   }
+  //   if (focusedTagIndex !== null && filteredResources[focusedTagIndex]) {
+  //     const r = filteredResources[focusedTagIndex];
+  //     return `${r.name}, ${r.type}, ${focusedTagIndex + 1} of ${filteredResources.length}. Press Enter to select.`;
+  //   }
+  //   if (filteredResources.length > 0) {
+  //     return `${filteredResources.length} suggestion${filteredResources.length === 1 ? '' : 's'} available. Use arrow keys to navigate.`;
+  //   }
+  //   return '';
+  // };
 
   const closeTagMenu = () => {
     setIsTagMenuOpen(false);
@@ -622,7 +622,7 @@ export const ChatbotDemo: FunctionComponent = () => {
               <ChatbotContent>
                 {/* Update the announcement prop on MessageBox whenever a new message is sent
                  so that users of assistive devices receive sufficient context  */}
-                <MessageBox announcement={announcement}>
+                <MessageBox announcement={announcement} aria-hidden={isTagMenuOpen || undefined}>
                   <ChatbotWelcomePrompt
                     title="Hi, ChatBot User!"
                     description="How can I help you today?"
@@ -671,13 +671,15 @@ export const ChatbotDemo: FunctionComponent = () => {
                         aria-expanded={isTagMenuOpen && filteredResources.length > 0}
                         aria-controls="tag-select-listbox"
                         aria-owns={isTagMenuOpen && filteredResources.length > 0 ? 'tag-select-listbox' : undefined}
+                        aria-haspopup="listbox"
+                        role="combobox"
                         onSendMessage={handleSend}
                         hasMicrophoneButton
                         isSendButtonDisabled={isSendButtonDisabled}
                       />
                     </div>
                   )}
-                  popperProps={{ direction: 'up', appendTo: 'inline' }}
+                  popperProps={{ direction: 'up' }}
                 >
                   <SelectList id="tag-select-listbox">
                     {filteredResources.map((resource, index) => (
@@ -686,7 +688,7 @@ export const ChatbotDemo: FunctionComponent = () => {
                         value={resource.name}
                         id={`tag-option-${index}`}
                         className={focusedTagIndex === index ? 'pf-m-focus' : undefined}
-                        isSelected={focusedTagIndex === index}
+                        // isSelected={focusedTagIndex === index}
                       >
                         {resource.name}{' '}
                         <span style={{ opacity: 0.6, marginLeft: '4px', fontSize: '0.85em' }}>{resource.type}</span>
@@ -694,9 +696,9 @@ export const ChatbotDemo: FunctionComponent = () => {
                     ))}
                   </SelectList>
                 </Select>
-                <div className="pf-v6-screen-reader" aria-live="polite" aria-atomic="true">
+                {/* <div className="pf-v6-screen-reader" aria-live="polite" aria-atomic="true">
                   {getTagMenuAnnouncement()}
-                </div>
+                </div> */}
                 <ChatbotFootnote {...footnoteProps} />
               </ChatbotFooter>
             </>

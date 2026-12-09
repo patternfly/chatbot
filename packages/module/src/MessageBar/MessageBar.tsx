@@ -134,6 +134,10 @@ export interface MessageBarProps {
   'aria-controls'?: string;
   /** ID of the element owned by the input in the accessibility tree (e.g., a listbox rendered in a portal). */
   'aria-owns'?: string;
+  /** Indicates the type of popup triggered by the input. */
+  'aria-haspopup'?: 'listbox' | 'dialog' | 'menu' | 'tree' | 'grid' | boolean;
+  /** Accessible role for the input element. Defaults to "textbox". */
+  role?: string;
 }
 
 const getText = (el: HTMLElement): string => {
@@ -178,7 +182,9 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
   'aria-activedescendant': ariaActiveDescendant,
   'aria-expanded': ariaExpanded,
   'aria-controls': ariaControls,
-  'aria-owns': ariaOwns
+  'aria-owns': ariaOwns,
+  'aria-haspopup': ariaHasPopup,
+  role = 'textbox'
 }: MessageBarProps) => {
   const [message, setMessage] = useState<string>('');
   const [isListeningMessage, setIsListeningMessage] = useState<boolean>(false);
@@ -423,13 +429,14 @@ export const MessageBarBase: FunctionComponent<MessageBarProps> = ({
           ref={resolvedRef}
           className={css('pf-chatbot__message-textarea', !message && 'pf-m-empty')}
           contentEditable={allowInlineElements ? true : 'plaintext-only'}
-          role="textbox"
+          role={role}
           aria-multiline="true"
           aria-label={isListeningMessage ? listeningText : placeholder}
           aria-activedescendant={ariaActiveDescendant}
           aria-expanded={ariaExpanded}
           aria-controls={ariaControls}
           aria-owns={ariaOwns}
+          aria-haspopup={ariaHasPopup}
           aria-placeholder={isListeningMessage ? listeningText : placeholder}
           data-placeholder={isListeningMessage ? listeningText : placeholder}
           onInput={handleInput}
