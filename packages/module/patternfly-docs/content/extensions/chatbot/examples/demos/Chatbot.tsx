@@ -328,7 +328,7 @@ export const ChatbotDemo: FunctionComponent = () => {
       if (!afterHash.includes(' ') && !afterHash.includes('\n')) {
         setTagFilter(afterHash);
         setIsTagMenuOpen(true);
-        setFocusedTagIndex(null);
+        setFocusedTagIndex(0);
         return;
       }
     }
@@ -655,7 +655,7 @@ export const ChatbotDemo: FunctionComponent = () => {
                   onOpenChange={(isOpen) => {
                     !isOpen && closeTagMenu();
                   }}
-                  shouldFocusFirstItemOnOpen={true}
+                  shouldFocusFirstItemOnOpen={false}
                   toggle={(selectToggleRef) => (
                     <div ref={selectToggleRef}>
                       <MessageBar
