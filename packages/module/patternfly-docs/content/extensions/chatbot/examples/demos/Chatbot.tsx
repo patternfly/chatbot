@@ -677,7 +677,7 @@ export const ChatbotDemo: FunctionComponent = () => {
                       />
                     </div>
                   )}
-                  popperProps={{ direction: 'up' }}
+                  popperProps={{ direction: 'up', appendTo: 'inline' }}
                 >
                   <SelectList id="tag-select-listbox">
                     {filteredResources.map((resource, index) => (
