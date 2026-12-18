@@ -7,11 +7,16 @@ import {
   MenuSearchProps
 } from '@patternfly/react-core';
 import { RhUiAttentionBellIcon, RhUiCalendarIcon, RhUiClipboardIcon, RhUiCodeIcon } from '@patternfly/react-icons';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import SourceDetailsMenuItem from '../SourceDetailsMenuItem';
 import { MessageBar } from './MessageBar';
+
+const typeInContentEditable = (element: HTMLElement, text: string) => {
+  element.textContent = text;
+  fireEvent.input(element);
+};
 
 const ATTACH_MENU_ITEMS = [
   <DropdownList key="list-1">
@@ -88,16 +93,16 @@ describe('Message bar', () => {
     const spy = jest.fn();
     render(<MessageBar onSendMessage={spy} />);
     const input = screen.getByRole('textbox', { name: /Send a message.../i });
-    await userEvent.type(input, 'Hello world');
+    typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
-    await userEvent.type(input, '[Enter]');
+    fireEvent.keyDown(input, { key: 'Enter' });
     expect(spy).toHaveBeenCalledTimes(1);
   });
   it('calls onChange callback appropriately', async () => {
     const spy = jest.fn();
     render(<MessageBar onSendMessage={jest.fn} onChange={spy} />);
     const input = screen.getByRole('textbox', { name: /Send a message.../i });
-    await userEvent.type(input, 'A');
+    typeInContentEditable(input, 'A');
     expect(input).toHaveTextContent('A');
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(expect.any(Object), 'A');
@@ -105,7 +110,7 @@ describe('Message bar', () => {
   it('can use specified placeholder text', async () => {
     render(<MessageBar onSendMessage={jest.fn} placeholder="test placeholder" />);
     const input = screen.getByRole('textbox', { name: /test placeholder/i });
-    await userEvent.type(input, 'Hello world');
+    typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
   });
 
@@ -114,14 +119,14 @@ describe('Message bar', () => {
   it('shows send button when text is input', async () => {
     render(<MessageBar onSendMessage={jest.fn} />);
     const input = screen.getByRole('textbox', { name: /Send a message.../i });
-    await userEvent.type(input, 'Hello world');
+    typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
   });
   it('can disable send button shown when text is input', async () => {
     render(<MessageBar onSendMessage={jest.fn} isSendButtonDisabled />);
     const input = screen.getByRole('textbox', { name: /Send a message.../i });
-    await userEvent.type(input, 'Hello world');
+    typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
@@ -130,7 +135,7 @@ describe('Message bar', () => {
     const spy = jest.fn();
     render(<MessageBar onSendMessage={spy} />);
     const input = screen.getByRole('textbox', { name: /Send a message.../i });
-    await userEvent.type(input, 'Hello world');
+    typeInContentEditable(input, 'Hello world');
     expect(input).toHaveTextContent('Hello world');
     const sendButton = screen.getByRole('button', { name: 'Send' });
     expect(sendButton).toBeTruthy();
@@ -484,10 +489,10 @@ describe('Message bar', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Use microphone' })).toBeFalsy();
     expect(screen.getByRole('textbox', { name: /Send a message.../i })).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: /Send a message.../i })).toHaveValue('test');
+    expect(screen.getByRole('textbox', { name: /Send a message.../i })).toHaveTextContent('test');
   });
-  it('should focus textarea when using a custom ref', () => {
-    const ref = createRef<HTMLTextAreaElement>();
+  it('should focus input when using a custom ref', () => {
+    const ref = createRef<HTMLDivElement>();
     render(<MessageBar onSendMessage={jest.fn} innerRef={ref} />);
     ref.current?.focus();
     expect(document.activeElement).toBe(screen.getByRole('textbox'));
