@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, FunctionComponent, MouseEvent } from 'react';
-import { Bullseye, Brand, DropdownList, DropdownItem, DropdownGroup, SkipToContent } from '@patternfly/react-core';
+import {
+  Bullseye,
+  Brand,
+  DropdownList,
+  DropdownItem,
+  DropdownGroup,
+  Select,
+  SelectList,
+  SelectOption,
+  SkipToContent
+} from '@patternfly/react-core';
 
 import ChatbotToggle from '@patternfly/chatbot/dist/dynamic/ChatbotToggle';
 import Chatbot, { ChatbotDisplayMode } from '@patternfly/chatbot/dist/dynamic/Chatbot';
@@ -152,6 +162,14 @@ const initialConversations = {
   ]
 };
 
+const TAG_RESOURCES = [
+  { name: 'auth-operator', type: 'Pod' },
+  { name: 'api-server', type: 'Service' },
+  { name: 'data-pipeline', type: 'Deployment' },
+  { name: 'ingress-controller', type: 'Ingress' },
+  { name: 'config-map', type: 'ConfigMap' }
+];
+
 const actionEvent2 = 'ActionEvent2';
 export const ChatbotDemo: FunctionComponent = () => {
   const [chatbotVisible, setChatbotVisible] = useState<boolean>(true);
@@ -168,6 +186,34 @@ export const ChatbotDemo: FunctionComponent = () => {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const chatbotRef = useRef<HTMLDivElement>(null);
   const historyRef = useRef<HTMLButtonElement>(null);
+  const messageBarRef = useRef<HTMLDivElement>(null);
+
+  // Tag menu state
+  const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
+  const [tagFilter, setTagFilter] = useState('');
+  const [focusedTagIndex, setFocusedTagIndex] = useState<number | null>(null);
+
+  const filteredResources = TAG_RESOURCES.filter((r) => r.name.toLowerCase().includes(tagFilter.toLowerCase()));
+
+  // const getTagMenuAnnouncement = () => {
+  //   if (!isTagMenuOpen) {
+  //     return '';
+  //   }
+  //   if (focusedTagIndex !== null && filteredResources[focusedTagIndex]) {
+  //     const r = filteredResources[focusedTagIndex];
+  //     return `${r.name}, ${r.type}, ${focusedTagIndex + 1} of ${filteredResources.length}. Press Enter to select.`;
+  //   }
+  //   if (filteredResources.length > 0) {
+  //     return `${filteredResources.length} suggestion${filteredResources.length === 1 ? '' : 's'} available. Use arrow keys to navigate.`;
+  //   }
+  //   return '';
+  // };
+
+  const closeTagMenu = () => {
+    setIsTagMenuOpen(false);
+    setTagFilter('');
+    setFocusedTagIndex(null);
+  };
 
   // Auto-scrolls to the latest message
   useEffect(() => {
@@ -255,6 +301,163 @@ export const ChatbotDemo: FunctionComponent = () => {
       setIsSendButtonDisabled(false);
     }, 5000);
   };
+
+  // --- Tag / mention system ---------------------------------------------------
+  const handleMessageBarChange = (_event: React.FormEvent<HTMLDivElement> | null, _value: string) => {
+    const el = messageBarRef.current;
+    if (!el) {
+      closeTagMenu();
+      return;
+    }
+
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) {
+      closeTagMenu();
+      return;
+    }
+
+    const range = sel.getRangeAt(0);
+    const preRange = range.cloneRange();
+    preRange.selectNodeContents(el);
+    preRange.setEnd(range.startContainer, range.startOffset);
+    const textBeforeCursor = preRange.toString();
+
+    const hashIndex = textBeforeCursor.lastIndexOf('#');
+    if (hashIndex !== -1) {
+      const afterHash = textBeforeCursor.substring(hashIndex + 1);
+      if (!afterHash.includes(' ') && !afterHash.includes('\n')) {
+        setTagFilter(afterHash);
+        setIsTagMenuOpen(true);
+        setFocusedTagIndex(0);
+        return;
+      }
+    }
+    closeTagMenu();
+  };
+
+  const insertTag = (resourceName: string) => {
+    const el = messageBarRef.current;
+    if (!el) {
+      return;
+    }
+
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) {
+      return;
+    }
+
+    const range = sel.getRangeAt(0);
+    const preRange = range.cloneRange();
+    preRange.selectNodeContents(el);
+    preRange.setEnd(range.startContainer, range.startOffset);
+    const textBefore = preRange.toString();
+    const hashIndex = textBefore.lastIndexOf('#');
+
+    if (hashIndex === -1) {
+      return;
+    }
+
+    // Walk text nodes to find the one containing the #
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let charCount = 0;
+    let startNode: Text | null = null;
+    let startOffset = 0;
+
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      if (charCount + node.length > hashIndex) {
+        startNode = node;
+        startOffset = hashIndex - charCount;
+        break;
+      }
+      charCount += node.length;
+    }
+
+    if (!startNode) {
+      return;
+    }
+
+    // Delete from # to cursor
+    const deleteRange = document.createRange();
+    deleteRange.setStart(startNode, startOffset);
+    deleteRange.setEnd(range.startContainer, range.startOffset);
+    deleteRange.deleteContents();
+
+    // Create tag span
+    const tagSpan = document.createElement('span');
+    tagSpan.className = 'pf-chatbot__message-tag';
+    tagSpan.setAttribute('data-tag', 'true');
+    tagSpan.textContent = `#${resourceName}`;
+
+    // Insert at current position
+    const insertSel = window.getSelection();
+    if (!insertSel || insertSel.rangeCount === 0) {
+      return;
+    }
+    const insertRange = insertSel.getRangeAt(0);
+    insertRange.insertNode(tagSpan);
+
+    // Add a space after the tag
+    const space = document.createTextNode(' ');
+    tagSpan.after(space);
+
+    // Move cursor after the space
+    const newRange = document.createRange();
+    newRange.setStartAfter(space);
+    newRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+
+    closeTagMenu();
+
+    // Notify MessageBar of content change
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  const handleTagKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!isTagMenuOpen || filteredResources.length === 0) {
+      return;
+    }
+
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        if (focusedTagIndex === null || focusedTagIndex === filteredResources.length - 1) {
+          setFocusedTagIndex(0);
+        } else {
+          setFocusedTagIndex(focusedTagIndex + 1);
+        }
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        if (focusedTagIndex === null || focusedTagIndex === 0) {
+          setFocusedTagIndex(filteredResources.length - 1);
+        } else {
+          setFocusedTagIndex(focusedTagIndex - 1);
+        }
+        break;
+      case 'Enter':
+        if (focusedTagIndex !== null) {
+          event.preventDefault();
+          insertTag(filteredResources[focusedTagIndex].name);
+        }
+        break;
+      case 'Escape':
+        event.preventDefault();
+        closeTagMenu();
+        break;
+    }
+  };
+
+  const handleTagSelect = (
+    _event: React.MouseEvent<Element, MouseEvent> | undefined,
+    value: string | number | undefined
+  ) => {
+    if (value) {
+      insertTag(String(value));
+    }
+  };
+  // --- end tag system --------------------------------------------------------
 
   const findMatchingItems = (targetValue: string) => {
     let filteredConversations = Object.entries(initialConversations).reduce((acc, [key, items]) => {
@@ -419,7 +622,7 @@ export const ChatbotDemo: FunctionComponent = () => {
               <ChatbotContent>
                 {/* Update the announcement prop on MessageBox whenever a new message is sent
                  so that users of assistive devices receive sufficient context  */}
-                <MessageBox announcement={announcement}>
+                <MessageBox announcement={announcement} aria-hidden={isTagMenuOpen || undefined}>
                   <ChatbotWelcomePrompt
                     title="Hi, ChatBot User!"
                     description="How can I help you today?"
@@ -444,11 +647,58 @@ export const ChatbotDemo: FunctionComponent = () => {
                 </MessageBox>
               </ChatbotContent>
               <ChatbotFooter>
-                <MessageBar
-                  onSendMessage={handleSend}
-                  hasMicrophoneButton
-                  isSendButtonDisabled={isSendButtonDisabled}
-                />
+                <Select
+                  variant="typeahead"
+                  role="listbox"
+                  isOpen={isTagMenuOpen && filteredResources.length > 0}
+                  onSelect={handleTagSelect}
+                  onOpenChange={(isOpen) => {
+                    !isOpen && closeTagMenu();
+                  }}
+                  shouldFocusFirstItemOnOpen={false}
+                  toggle={(selectToggleRef) => (
+                    <div ref={selectToggleRef}>
+                      <MessageBar
+                        ref={messageBarRef}
+                        allowInlineElements
+                        onChange={handleMessageBarChange}
+                        onKeyDown={handleTagKeyDown}
+                        aria-activedescendant={
+                          focusedTagIndex !== null && filteredResources[focusedTagIndex]
+                            ? `tag-option-${focusedTagIndex}`
+                            : undefined
+                        }
+                        aria-expanded={isTagMenuOpen && filteredResources.length > 0}
+                        aria-controls="tag-select-listbox"
+                        aria-owns={isTagMenuOpen && filteredResources.length > 0 ? 'tag-select-listbox' : undefined}
+                        aria-haspopup="listbox"
+                        role="combobox"
+                        onSendMessage={handleSend}
+                        hasMicrophoneButton
+                        isSendButtonDisabled={isSendButtonDisabled}
+                      />
+                    </div>
+                  )}
+                  popperProps={{ direction: 'up' }}
+                >
+                  <SelectList id="tag-select-listbox">
+                    {filteredResources.map((resource, index) => (
+                      <SelectOption
+                        key={resource.name}
+                        value={resource.name}
+                        id={`tag-option-${index}`}
+                        className={focusedTagIndex === index ? 'pf-m-focus' : undefined}
+                        // isSelected={focusedTagIndex === index}
+                      >
+                        {resource.name}{' '}
+                        <span style={{ opacity: 0.6, marginLeft: '4px', fontSize: '0.85em' }}>{resource.type}</span>
+                      </SelectOption>
+                    ))}
+                  </SelectList>
+                </Select>
+                {/* <div className="pf-v6-screen-reader" aria-live="polite" aria-atomic="true">
+                  {getTagMenuAnnouncement()}
+                </div> */}
                 <ChatbotFootnote {...footnoteProps} />
               </ChatbotFooter>
             </>
