@@ -43,6 +43,20 @@ describe('ChatbotHeaderOptionsDropdown', () => {
     });
   });
 
+  it('updates the accessible name when menuToggleAriaLabel changes', () => {
+    const { rerender } = render(<ChatbotHeaderOptionsDropdown>{dropdownItems}</ChatbotHeaderOptionsDropdown>);
+    expect(screen.getByRole('button', { name: 'Chatbot options' })).toBeInTheDocument();
+
+    rerender(
+      <ChatbotHeaderOptionsDropdown menuToggleAriaLabel="Conversation settings">
+        {dropdownItems}
+      </ChatbotHeaderOptionsDropdown>
+    );
+
+    expect(screen.getByRole('button', { name: 'Conversation settings' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chatbot options' })).not.toBeInTheDocument();
+  });
+
   it('should handle isCompact', () => {
     render(<ChatbotHeaderOptionsDropdown isCompact>{dropdownItems}</ChatbotHeaderOptionsDropdown>);
     expect(screen.getByRole('button', { name: 'Chatbot options' })).toHaveClass('pf-m-compact');

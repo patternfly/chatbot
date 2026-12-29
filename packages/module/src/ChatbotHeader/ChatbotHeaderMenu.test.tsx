@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ChatbotHeaderMenu } from './ChatbotHeaderMenu';
 import '@testing-library/jest-dom';
@@ -15,6 +16,17 @@ describe('ChatbotHeaderMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat history drawer' }));
 
     expect(onMenuToggle).toHaveBeenCalled();
+  });
+
+  it('updates the accessible name and attaches innerRef to the menu button', () => {
+    const innerRef = createRef<HTMLButtonElement>();
+    const onMenuToggle = jest.fn();
+    const { rerender } = render(<ChatbotHeaderMenu onMenuToggle={onMenuToggle} innerRef={innerRef} />);
+    expect(screen.getByRole('button', { name: 'Chat history drawer' })).toBeInTheDocument();
+
+    rerender(<ChatbotHeaderMenu onMenuToggle={onMenuToggle} menuAriaLabel="Show conversations" innerRef={innerRef} />);
+
+    expect(innerRef.current).toBe(screen.getByRole('button', { name: 'Show conversations' }));
   });
 
   it('should handle isCompact', () => {
