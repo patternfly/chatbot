@@ -18,6 +18,8 @@ module.exports = {
   waitFor,
   crawl: false,
   urls: [...urls],
+  // axe tags match individual WCAG levels and versions. Include earlier A and AA rules too.
+  tags: 'wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa',
   ignoreRules: [
     'color-contrast',
     'landmark-no-duplicate-main',
